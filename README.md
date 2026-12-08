@@ -4,7 +4,7 @@ AICord is a local CLI that lets AI coding agents (Claude Code, OpenAI Codex, Goo
 perform authorized Discord operations through registered bots, without the agent ever seeing
 the bot token.
 
-Made by Judicium · https://jdcm.volarishq.uk/
+Made by [Judicium](https://jdcm.volarishq.uk/) in partnership with [DaVibeCodah](https://github.com/DaVibeCodah)
 
 ## Why
 
