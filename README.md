@@ -20,8 +20,17 @@ exposes only named operations with JSON output.
   - Linux: Secret Service / libsecret (GNOME Keyring or KWallet via Secret Service). A desktop
     session or a running `gnome-keyring-daemon` is needed.
 - Network access to `discord.com`.
+  
+## Install with an AI agent
 
-## Install
+Copy the prompt below and paste it into your agent (Claude Code, Codex, or Antigravity). It needs no edits.
+
+```text
+Install AICord from https://github.com/DaVibeCodah/AICord into this project. Show me each command before you run it and wait for my approval. Clone the repo, run `pip install -e .` from the repo folder, then run `aicord doctor`. Then run `aicord setup-agent --all` in this project and report what was written. Do not ask me for a Discord bot token and do not run `aicord new`; I will register the bot myself. Never print, read, or store any token.
+```
+
+After the agent finishes, register your bot yourself in a terminal with `aicord new --name <name>`.
+## Install (without an AI agent)
 
 Windows (PowerShell):
 ```powershell
