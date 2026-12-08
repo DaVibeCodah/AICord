@@ -4,7 +4,7 @@ AICord is a local CLI that lets AI coding agents (Claude Code, OpenAI Codex, Goo
 perform authorized Discord operations through registered bots, without the agent ever seeing
 the bot token.
 
-Made by [Judicium](https://jdcm.volarishq.uk/) in partnership with [DaVibeCodah](https://github.com/DaVibeCodah/)
+Made by Judicium · https://jdcm.volarishq.uk/
 
 ## Why
 
@@ -182,9 +182,21 @@ Tests mock Discord and use an in-memory credential backend. No real token is nee
 AICord is under a custom source-available license. Copyright (c) 2026 Judicium, an anonymous organization. See `LICENSE`
 (also `aicord license`) and `docs/LICENSE_POLICY.md`. It is not an OSI-approved open source license.
 
-## Virtual bot reference / SDK
+## Python SDK
 
-Not implemented. The CLI is the interface. An in-process SDK such as `connect("<ai_bridge.judicium>")`
-would run in the same Python process as agent-written code, so that code could read the decrypted
-token from memory. That breaks the requirement that tokens never reach agent code. A safe design would
-need a separate broker process with its own access control. That is outside this release.
+```python
+from aicord import connect
+
+bot = connect("<my-bot>")                       # a registered name; "my-bot" also works
+print(bot.guild("123456789").info())
+print(bot.guild("123456789").channel("987654321").count_images(max_pages=5))
+```
+
+The SDK runs each call as a subprocess (`python -m aicord.cli run ...`) and parses its JSON. The token is
+decrypted only inside that subprocess, so it never enters your script's memory. The SDK has no method that
+returns a token. Errors raise `AICordError` with the message from AICord, which never contains a token.
+
+Limits: the SDK is not a security boundary against code running as your OS user, which can run
+`aicord run` directly. It only prevents accidental exposure through the SDK. Bot names may contain only
+lowercase letters, digits, and hyphens, so `<ai_bridge.judicium>` is not a valid name; register the bot as
+`ai-bridge-judicium` instead.

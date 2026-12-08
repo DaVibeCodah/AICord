@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aicord"
+version = "0.1.0"
+description = "Let AI coding agents use Discord bots without exposing bot tokens."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Custom source-available (see LICENSE)" }
+authors = [{ name = "Judicium" }]
+dependencies = ["typer>=0.12", "httpx>=0.27", "cryptography>=42", "keyring>=25"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+aicord = "aicord.cli:main_entry"
+
+[tool.setuptools.packages.find]
+include = ["aicord*"]
+
+[tool.setuptools.package-data]
+aicord = ["LICENSE.txt"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint.per-file-ignores]
+"aicord/cli.py" = ["B008"]
