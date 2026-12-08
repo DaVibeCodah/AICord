@@ -1,2 +1,190 @@
 # AICord
-Local CLI that lets AI coding agents use Discord bots without ever seeing the bot token. Made by Judicium in partnership with DaVibeCodah.
+
+AICord is a local CLI that lets AI coding agents (Claude Code, OpenAI Codex, Google Antigravity)
+perform authorized Discord operations through registered bots, without the agent ever seeing
+the bot token.
+
+Made by Judicium · https://jdcm.volarishq.uk/
+
+## Why
+
+Agents are useful at Discord work (reading channel stats, checking roles), but pasting a bot token
+into a prompt, config, or log is a leak. AICord keeps the token encrypted on your machine and
+exposes only named operations with JSON output.
+
+## Requirements
+
+- Python 3.11+
+- A secure OS credential store:
+  - Windows: Windows Credential Manager (built in).
+  - Linux: Secret Service / libsecret (GNOME Keyring or KWallet via Secret Service). A desktop
+    session or a running `gnome-keyring-daemon` is needed.
+- Network access to `discord.com`.
+
+## Install
+
+Windows (PowerShell):
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -e .
+```
+
+Linux:
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+sudo apt install libsecret-1-0 gnome-keyring   # Debian/Ubuntu
+pip install -e .
+```
+
+Check the install:
+```bash
+aicord doctor
+```
+
+## Register a bot
+
+Create a bot in the Discord Developer Portal and copy its token. Then:
+```bash
+aicord new --name my-bot
+```
+The token is prompted for without echo, validated against Discord, encrypted, and stored.
+Run `aicord list` and `aicord info my-bot` to confirm. Tokens are never printed.
+
+Delete a bot (asks for confirmation):
+```bash
+aicord delete my-bot
+```
+
+## Secure credential storage
+
+- Each bot's token is encrypted with AES-256-GCM. The ciphertext goes into `.env` as
+  `AICORD_BOT_<NAME>_TOKEN`. Other `.env` lines are preserved.
+- The 256-bit key for each bot is stored in the OS credential store, never beside the ciphertext.
+- The token is decrypted in memory only for the duration of one Discord request.
+- If no secure credential store is available, AICord refuses to store tokens. It never falls back
+  to plaintext.
+- `.env` and related files are appended to `.gitignore` (existing entries are kept).
+
+### Threat model
+
+AICord protects against accidental exposure of tokens to AI prompts, source files, logs, and
+command output. It does not protect against malicious code running as your OS user, which can
+read the credential store. Treat the machine as trusted.
+
+## Agent setup
+
+All files are written into the project directory (default: current directory; use `--project`).
+Locations follow each vendor's documented conventions:
+
+| Agent | Files written | Vendor convention |
+|---|---|---|
+| Claude Code | `.claude/skills/aicord/SKILL.md`, `CLAUDE.md` block | project skills and project memory |
+| OpenAI Codex | `AGENTS.md` block | project instructions |
+| Google Antigravity | `.agents/rules/aicord.md` (`trigger: always_on`) | workspace rules |
+
+Shared rules are written to `.aicord/AICORD.md`.
+
+```bash
+aicord setup-agent --all            # every agent found on PATH
+aicord setup-agent --claude         # or --codex, --antigravity
+```
+
+`aicord doctor` validates these files. Agents are told to run `aicord ai-cmd-list` first and to use only the returned commands.
+
+### Claude desktop app
+
+The Claude desktop app does not read project files from disk. To use AICord there, upload the
+contents of `.aicord/AICORD.md` as a skill or as project instructions in the app's settings. The
+desktop app also needs the `aicord` command to be runnable on the machine where the app executes
+tools. This setup was not tested end-to-end in this repository.
+
+### Verification status
+
+The file formats above were checked against the vendors' published documentation. Integration with
+live agents was not tested in this environment.
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `aicord new --name <name>` | Register a bot |
+| `aicord delete <name>` | Delete a bot and its key |
+| `aicord list [--json]` | List bots (no secrets) |
+| `aicord info <name> [--json]` | Safe bot info |
+| `aicord run <name> <operation> [key=value ...]` | Run an operation, JSON output |
+| `aicord tools [--json]` | List operations |
+| `aicord setup-agent ...` | Install agent instructions |
+| `aicord doctor` | Diagnose installation |
+| `aicord cmd-list` | Human command catalogue |
+| `aicord ai-cmd-list` | Machine-readable JSON catalogue |
+| `aicord license [--json]` | Print the license |
+
+Branding: every human-readable command prints this header once, before its output:
+
+```
+AICord
+Made by Judicium
+https://jdcm.volarishq.uk/
+```
+
+It is suppressed by `--no-branding` (a global option, placed before the command), and automatically for
+`run`, `ai-cmd-list`, and any command given `--json`, so those outputs stay valid JSON.
+
+Example:
+```bash
+aicord run my-bot count_images channel_id=123456789012345678 max_pages=5
+```
+
+## Discord operations (read-only)
+
+`bot_info`, `list_guilds`, `guild_info`, `member_count`, `list_channels`, `channel_info`,
+`list_messages`, `count_messages`, `count_images`, `list_roles`, `role_info`, `guild_stats`.
+
+Notes on what Discord exposes:
+- Member counts are approximate values reported by Discord's guild endpoint. Exact counts need
+  privileged intents this version does not request.
+- Message counts and image counts page through history, bounded by `max_pages` (max 20 pages of
+  100). Results report `complete: false` when the limit stops counting.
+- Permission errors (missing View Channel, Read Message History) are reported as errors. AICord
+  does not bypass them.
+- Rate limits: 429 responses are retried up to 3 times, honoring `retry_after`.
+
+Only bot tokens are accepted. User tokens are rejected.
+
+## JSON output
+
+Success: `{"ok": true, "result": ...}`. Failure: `{"ok": false, "error": "..."}` with exit code 1.
+Machine-readable commands print no banner, so their output parses as JSON.
+
+## Troubleshooting
+
+- `no secure OS credential store available`: install and start Secret Service on Linux
+  (`gnome-keyring`), or run from a logged-in desktop session. Windows should work by default.
+- `Discord rejected the bot token`: regenerate the token in the Developer Portal, then delete and
+  re-register the bot.
+- `discord reachable` fails in `doctor`: check firewall or proxy access to `discord.com`.
+- `Discord denied access`: invite the bot to the guild and grant the permission the operation needs.
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+pytest
+ruff check .
+```
+
+Tests mock Discord and use an in-memory credential backend. No real token is needed.
+
+## License
+
+AICord is under a custom source-available license. Copyright (c) 2026 Judicium, an anonymous organization. See `LICENSE`
+(also `aicord license`) and `docs/LICENSE_POLICY.md`. It is not an OSI-approved open source license.
+
+## Virtual bot reference / SDK
+
+Not implemented. The CLI is the interface. An in-process SDK such as `connect("<ai_bridge.judicium>")`
+would run in the same Python process as agent-written code, so that code could read the decrypted
+token from memory. That breaks the requirement that tokens never reach agent code. A safe design would
+need a separate broker process with its own access control. That is outside this release.
