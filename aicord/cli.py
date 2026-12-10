@@ -13,8 +13,7 @@ from aicord.discord_client import DiscordError, validate_bot
 from aicord.operations.registry import OPERATIONS
 from aicord.runtime import BotNotFound, execute
 
-BRAND = "AICord\nMade by Judicium\nhttps://jdcm.volarishq.uk/"
-# Commands whose stdout is always machine-readable JSON; branding is never shown for them.
+BRAND = "\n------------------------------\nAICord\nMade by Judicium in partnership with DaVibeCodah\nhttps://jdcm.volarishq.uk/ && https://github.com/DaVibeCodah/\n------------------------------"
 JSON_ONLY_COMMANDS = {"run", "ai-cmd-list"}
 _flags = {"no_branding": False}
 
