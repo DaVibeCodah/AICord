@@ -36,7 +36,19 @@ Windows (PowerShell):
 ```powershell
 py -3.11 -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -e .
+python -m pip install -e .
+aicord doctor
+aicord list
+```
+
+Run these commands from the repository root. The editable install registers
+the `aicord` command in the active virtual environment.
+
+If PowerShell blocks script activation, use the virtual environment directly:
+
+```powershell
+.venv\Scripts\python.exe -m pip install -e .
+.venv\Scripts\aicord.exe list
 ```
 
 Linux:
@@ -44,7 +56,9 @@ Linux:
 python3.11 -m venv .venv
 source .venv/bin/activate
 sudo apt install libsecret-1-0 gnome-keyring   # Debian/Ubuntu
-pip install -e .
+python -m pip install -e .
+aicord doctor
+aicord list
 ```
 
 Check the install:
