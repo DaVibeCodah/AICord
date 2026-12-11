@@ -160,10 +160,15 @@ Example:
 aicord run my-bot count_images channel_id=123456789012345678 max_pages=5
 ```
 
-## Discord operations (read-only)
+## Discord operations
 
 `bot_info`, `list_guilds`, `guild_info`, `member_count`, `list_channels`, `channel_info`,
-`list_messages`, `count_messages`, `count_images`, `list_roles`, `role_info`, `guild_stats`.
+`list_messages`, `get_message`, `search_messages`, `count_messages`, `count_images`, `list_roles`, `role_info`,
+`guild_stats`, `member_info`, `audit_logs`, `create_role`, `remove_role`, `timeout_member`, `send_message`,
+`reply_to_message`.
+
+Write operations require `confirm=true`. They also require the corresponding Discord permission and are executed
+through the registered bot only.
 
 Notes on what Discord exposes:
 - Member counts are approximate values reported by Discord's guild endpoint. Exact counts need
