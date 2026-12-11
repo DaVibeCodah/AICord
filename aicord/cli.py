@@ -274,7 +274,7 @@ COMMANDS = [
      "argument_types": {"name": "string", "operation": "string"},
      "output_schema": "{ok: bool, result: any} or {ok: false, error: string}",
      "required_discord_permissions": "see operation list",
-     "safety_restrictions": ["read-only operations only", "token resolved in memory only"],
+     "safety_restrictions": ["write operations require confirm=true", "token resolved in memory only"],
      "example": "aicord run judicium-bot count_images channel_id=123"},
     {"name": "tools", "description": "List Discord operations.", "required_arguments": [],
      "optional_arguments": ["--json"], "argument_types": {}, "output_schema": "[operation]",
@@ -314,7 +314,8 @@ def ai_cmd_list():
     """Machine-readable JSON catalogue (no branding)."""
     ops = [{"name": o.name, "description": o.description, "required_arguments": list(o.required),
             "optional_arguments": list(o.optional), "required_discord_permissions": list(o.permissions),
-            "safety_restrictions": ["read-only", "token resolved in memory only"],
+            "safety_restrictions": ["write operation requires confirm=true" if o.write else "read-only",
+                                    "token resolved in memory only"],
             "example": f"aicord run <bot-name> {o.name}" + "".join(f" {a}=<value>" for a in o.required)}
            for o in OPERATIONS.values()]
     emit_json({"tool": "aicord", "version": __version__, "commands": COMMANDS, "operations": ops})
