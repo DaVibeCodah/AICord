@@ -1,4 +1,3 @@
-"""Read-only Discord operations. Each takes a DiscordClient and keyword args; all return JSON-safe dicts."""
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -55,11 +54,67 @@ def _channel_info(c: DiscordClient, channel_id: str) -> dict:
             "guild_id": str(ch.get("guild_id", "")), "topic": ch.get("topic")}
 
 
+def _serialize_embed(embed: dict) -> dict:
+    """Return the useful, JSON-safe parts of a Discord message embed."""
+    result = {
+        key: embed[key]
+        for key in ("type", "title", "description", "url", "timestamp", "color")
+        if embed.get(key) is not None
+    }
+    for key in ("author", "footer", "image", "thumbnail", "video", "provider"):
+        value = embed.get(key)
+        if value:
+            result[key] = value
+    fields = embed.get("fields")
+    if fields:
+        result["fields"] = [
+            {key: field[key] for key in ("name", "value", "inline") if key in field}
+            for field in fields
+        ]
+    return result
+
+
+def _component_text(component: dict) -> list[str]:
+    """Extract human-readable text from legacy and Components V2 payloads."""
+    text = []
+    for key in ("content", "label", "placeholder", "description"):
+        value = component.get(key)
+        if isinstance(value, str) and value:
+            text.append(value)
+    for field in component.get("fields", []):
+        if isinstance(field, dict):
+            for key in ("name", "value"):
+                value = field.get(key)
+                if isinstance(value, str) and value:
+                    text.append(value)
+    for option in component.get("options", []):
+        if isinstance(option, dict):
+            for key in ("label", "description"):
+                value = option.get(key)
+                if isinstance(value, str) and value:
+                    text.append(value)
+    for child in component.get("components", []):
+        if isinstance(child, dict):
+            text.extend(_component_text(child))
+    accessory = component.get("accessory")
+    if isinstance(accessory, dict):
+        text.extend(_component_text(accessory))
+    return text
+
+
 def _list_messages(c: DiscordClient, channel_id: str, limit: int = 50) -> list:
     limit = max(1, min(int(limit), PAGE))
     msgs = c.get(f"/channels/{channel_id}/messages", {"limit": limit})
-    return [{"id": str(m["id"]), "author_id": str(m["author"]["id"]), "timestamp": m.get("timestamp"),
-             "content": m.get("content", ""), "attachment_count": len(m.get("attachments", []))} for m in msgs]
+    result = []
+    for m in msgs:
+        components = m.get("components", [])
+        result.append({"id": str(m["id"]), "author_id": str(m["author"]["id"]), "timestamp": m.get("timestamp"),
+                       "content": m.get("content", ""), "attachment_count": len(m.get("attachments", [])),
+                       "embeds": [_serialize_embed(embed) for embed in m.get("embeds", [])],
+                       "flags": m.get("flags", 0), "components": components,
+                       "component_text": [text for component in components if isinstance(component, dict)
+                                          for text in _component_text(component)]})
+    return result
 
 
 def _count_messages(c: DiscordClient, channel_id: str, max_pages: int = 5) -> dict:
