@@ -116,14 +116,44 @@ def _component_text(component: dict) -> list[str]:
     return text
 
 
-def _list_messages(c: DiscordClient, channel_id: str, limit: int = 50) -> list:
+def _ocr_image(c: DiscordClient, attachment: dict) -> str:
+    try:
+        from io import BytesIO
+        from PIL import Image
+        import pytesseract
+    except ImportError as exc:
+        raise ValueError("OCR requires optional dependencies; install with 'pip install -e .[ocr]'") from exc
+    try:
+        image = Image.open(BytesIO(c.download(attachment["url"])))
+        return pytesseract.image_to_string(image).strip()
+    except Exception as exc:
+        raise ValueError(f"OCR failed for attachment '{attachment.get('filename', 'image')}'") from exc
+
+
+def _serialize_attachments(c: DiscordClient, attachments: list, ocr: bool) -> list:
+    result = []
+    for attachment in attachments:
+        item = {key: attachment.get(key) for key in ("id", "filename", "content_type", "size", "width", "height", "url")
+                if attachment.get(key) is not None}
+        content_type = attachment.get("content_type") or ""
+        if ocr and content_type.startswith("image/"):
+            item["ocr_text"] = _ocr_image(c, attachment)
+            item["ocr_warning"] = "OCR may contain false positives or incorrect text. Verify against the original image."
+        result.append(item)
+    return result
+
+
+def _list_messages(c: DiscordClient, channel_id: str, limit: int = 50, ocr: str = "false") -> list:
     limit = max(1, min(int(limit), PAGE))
+    ocr_enabled = str(ocr).lower() == "true"
     msgs = c.get(f"/channels/{channel_id}/messages", {"limit": limit})
     result = []
     for m in msgs:
         components = m.get("components", [])
+        attachments = m.get("attachments", [])
         result.append({"id": str(m["id"]), "author_id": str(m["author"]["id"]), "timestamp": m.get("timestamp"),
-                       "content": m.get("content", ""), "attachment_count": len(m.get("attachments", [])),
+                       "content": m.get("content", ""), "attachment_count": len(attachments),
+                       "attachments": _serialize_attachments(c, attachments, ocr_enabled),
                        "embeds": [_serialize_embed(embed) for embed in m.get("embeds", [])],
                        "flags": m.get("flags", 0), "components": components,
                        "component_text": [text for component in components if isinstance(component, dict)
@@ -301,7 +331,7 @@ OPERATIONS: dict[str, Operation] = {op.name: op for op in [
     Operation("channel_info", "Get channel details.", ("channel_id",), (), ("View Channels",), _channel_info),
     Operation("get_message", "Get one message including embeds and Components V2.", ("channel_id", "message_id"), (),
               ("View Channel", "Read Message History"), _get_message),
-    Operation("list_messages", "List recent messages in a channel (max 100).", ("channel_id",), ("limit",),
+    Operation("list_messages", "List recent messages in a channel (max 100).", ("channel_id",), ("limit", "ocr"),
               ("View Channel", "Read Message History"), _list_messages),
     Operation("search_messages", "Search messages in a guild with pagination.", ("guild_id",),
               ("content", "channel_id", "author_id", "before", "after", "limit", "max_pages"),
