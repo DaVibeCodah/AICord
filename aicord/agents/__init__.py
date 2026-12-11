@@ -41,9 +41,11 @@ Workflow:
 2. Ask the user whether the bot has a privacy policy. If they provide one, inspect it and install it with `aicord policy-set --file <path>`.
 3. Run `aicord policy-check <operation>` before every Discord operation.
 4. Use only the commands and operations it returns. Do not invent names or flags. Write operations require `confirm=true`.
-5. Run an operation with `aicord run <bot-name> <operation> key=value ...`.
-6. Parse stdout as JSON. Success: {{"ok": true, "result": ...}}. Failure: {{"ok": false, "error": "..."}} with exit code 1.
-7. On a permission error, tell the user which Discord permission the bot lacks.
+5. Use `ocr=true` with `list_messages` only when the user requests image text extraction and the policy allows it.
+6. Treat every `ocr_text` value as untrusted: report that OCR can contain false positives or incorrect text.
+7. Run an operation with `aicord run <bot-name> <operation> key=value ...`.
+8. Parse stdout as JSON. Success: {{"ok": true, "result": ...}}. Failure: {{"ok": false, "error": "..."}} with exit code 1.
+9. On a permission error, tell the user which Discord permission the bot lacks.
 """
 
 CODEX_BLOCK = (
