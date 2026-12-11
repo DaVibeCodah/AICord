@@ -69,6 +69,7 @@ aicord doctor
 ### Install a global launcher
 
 The launcher installs `aicord` into the current user's PATH without requiring a system-wide install.
+It also installs the Python OCR extras and Tesseract when the platform package manager is available.
 
 Windows PowerShell:
 ```powershell
@@ -187,6 +188,15 @@ aicord run my-bot count_images channel_id=123456789012345678 max_pages=5
 
 Write operations require `confirm=true`. They also require the corresponding Discord permission and are executed
 through the registered bot only.
+
+Image OCR is opt-in and requires the optional OCR dependencies plus a Tesseract installation:
+
+```powershell
+python -m pip install -e ".[ocr]"
+aicord run judicium list_messages channel_id=CHANNEL_ID limit=10 ocr=true
+```
+
+OCR output always includes a warning because recognition can produce false positives or incorrect text.
 
 ## Bot privacy policies
 
