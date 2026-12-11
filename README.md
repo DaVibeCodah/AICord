@@ -196,7 +196,8 @@ python -m pip install -e ".[ocr]"
 aicord run judicium list_messages channel_id=CHANNEL_ID limit=10 ocr=true
 ```
 
-OCR output always includes a warning because recognition can produce false positives or incorrect text.
+OCR output always includes a warning because recognition can produce false positives or incorrect text. Animated GIFs
+are sampled across multiple frames.
 
 ## Bot privacy policies
 
