@@ -28,6 +28,19 @@ def _list_guilds(c: DiscordClient) -> list:
     return [{"id": str(g["id"]), "name": g["name"]} for g in c.get("/users/@me/guilds")]
 
 
+def _search_guilds(c: DiscordClient, query: str, exact: str = "false") -> list:
+    needle = query.casefold().strip()
+    if not needle:
+        raise ValueError("query cannot be empty")
+    guilds = _list_guilds(c)
+    matches = [guild for guild in guilds if needle in guild["name"].casefold()]
+    if str(exact).lower() == "true":
+        matches = [guild for guild in matches if guild["name"].casefold() == needle]
+    else:
+        matches.sort(key=lambda guild: (guild["name"].casefold() != needle, guild["name"].casefold()))
+    return matches
+
+
 def _guild_info(c: DiscordClient, guild_id: str) -> dict:
     g = c.get(f"/guilds/{guild_id}", {"with_counts": "true"})
     return {
@@ -281,6 +294,7 @@ def _guild_stats(c: DiscordClient, guild_id: str) -> dict:
 OPERATIONS: dict[str, Operation] = {op.name: op for op in [
     Operation("bot_info", "Show the bot's own identity.", (), (), (), _bot_info),
     Operation("list_guilds", "List guilds the bot is in.", (), (), (), _list_guilds),
+    Operation("search_guilds", "Search the bot's guilds by name.", ("query",), ("exact",), (), _search_guilds),
     Operation("guild_info", "Get guild details and approximate counts.", ("guild_id",), (), (), _guild_info),
     Operation("member_count", "Get approximate member count for a guild.", ("guild_id",), (), (), _member_count),
     Operation("list_channels", "List channels in a guild.", ("guild_id",), (), ("View Channels",), _list_channels),
