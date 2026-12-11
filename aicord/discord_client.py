@@ -37,10 +37,22 @@ class DiscordClient:
         self.close()
 
     def get(self, path: str, params: dict | None = None):
+        return self._request("GET", path, params=params)
+
+    def post(self, path: str, payload: dict, params: dict | None = None):
+        return self._request("POST", path, params=params, json=payload)
+
+    def patch(self, path: str, payload: dict, params: dict | None = None):
+        return self._request("PATCH", path, params=params, json=payload)
+
+    def delete(self, path: str, params: dict | None = None):
+        return self._request("DELETE", path, params=params)
+
+    def _request(self, method: str, path: str, params: dict | None = None, json: dict | None = None):
         retries = 0
         while True:
             try:
-                resp = self._http.get(path, params=params)
+                resp = self._http.request(method, path, params=params, json=json)
             except httpx.HTTPError as exc:
                 raise DiscordError(f"network error contacting Discord: {type(exc).__name__}") from None
             if resp.status_code == 429 and retries < MAX_RETRIES:
@@ -49,6 +61,8 @@ class DiscordClient:
                 continue
             if resp.status_code >= 400:
                 raise DiscordError(_describe(resp), status=resp.status_code)
+            if not resp.content:
+                return None
             return resp.json()
 
 
