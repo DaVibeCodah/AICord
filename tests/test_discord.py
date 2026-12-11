@@ -76,6 +76,19 @@ def test_count_images_pages_and_counts():
     assert out == {"channel_id": "1", "messages_scanned": 102, "image_attachments": 100, "complete": True}
 
 
+def test_search_guilds_matches_case_insensitively_and_prefers_exact():
+    payload = [
+        {"id": "1", "name": "Judicium Community"},
+        {"id": "2", "name": "Judicium"},
+        {"id": "3", "name": "Other Server"},
+    ]
+
+    with make(lambda r: httpx.Response(200, json=payload)) as c:
+        out = registry.run_operation(c, "search_guilds", {"query": "judicium"})
+
+    assert [guild["id"] for guild in out] == ["2", "1"]
+
+
 def test_list_messages_includes_embeds():
     payload = [{
         "id": "42",
