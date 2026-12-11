@@ -125,7 +125,21 @@ def _ocr_image(c: DiscordClient, attachment: dict) -> str:
         raise ValueError("OCR requires optional dependencies; install with 'pip install -e .[ocr]'") from exc
     try:
         image = Image.open(BytesIO(c.download(attachment["url"])))
-        return pytesseract.image_to_string(image).strip()
+        frames = []
+        if getattr(image, "format", "") == "GIF" and getattr(image, "n_frames", 1) > 1:
+            frame_count = image.n_frames
+            indexes = sorted({round(index * (frame_count - 1) / min(frame_count, 6)) for index in range(min(frame_count, 6))})
+            for index in indexes:
+                image.seek(index)
+                frames.append(image.convert("RGB"))
+        else:
+            frames.append(image)
+        texts = []
+        for frame in frames:
+            text = pytesseract.image_to_string(frame).strip()
+            if text and text not in texts:
+                texts.append(text)
+        return "\n\n".join(texts)
     except Exception as exc:
         raise ValueError(f"OCR failed for attachment '{attachment.get('filename', 'image')}'") from exc
 
