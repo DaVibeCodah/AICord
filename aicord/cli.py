@@ -7,7 +7,7 @@ import typer
 from typer import Option
 from typer.core import TyperCommand, TyperGroup
 
-from aicord import __version__, agents, config, credentials, crypto
+from aicord import __version__, agents, config, credentials, crypto, policy
 from aicord import license as lic
 from aicord.discord_client import DiscordError, validate_bot
 from aicord.operations.registry import OPERATIONS
@@ -68,11 +68,11 @@ def fail(message: str, code: int = 1) -> None:
 
 
 def emit_json(data) -> None:
-    typer.echo(json.dumps(data, indent=2, ensure_ascii=False))
+    typer.echo(json.dumps(data, indent=2, ensure_ascii=True))
 
 
 def _json_error(message: str):
-    typer.echo(json.dumps({"ok": False, "error": message}, ensure_ascii=False))
+    typer.echo(json.dumps({"ok": False, "error": message}, ensure_ascii=True))
     raise typer.Exit(1)
 
 
@@ -178,9 +178,54 @@ def run_op(name: str, operation: str,
     try:
         result = execute(name, operation, params)
     except (BotNotFound, credentials.CredentialStoreError, crypto.DecryptionError,
-            config.ConfigError, DiscordError, KeyError, ValueError) as exc:
+            config.ConfigError, DiscordError, KeyError, ValueError, policy.PolicyError) as exc:
         _json_error(str(exc))
     emit_json({"ok": True, "result": result})
+
+
+@app.command("policy-set", cls=AICordCommand)
+def policy_set(file: Path = Option(..., "--file", help="JSON privacy policy file.")):
+    """Install a bot privacy policy for the current project."""
+    try:
+        data = json.loads(file.read_text(encoding="utf-8"))
+        target = policy.save(data)
+    except (OSError, json.JSONDecodeError, policy.PolicyError) as exc:
+        fail(str(exc))
+    typer.echo(f"wrote {target}")
+
+
+@app.command("policy-show", cls=AICordCommand)
+def policy_show(json_out: bool = Option(False, "--json", help="Machine-readable output.")):
+    """Show the current bot privacy policy."""
+    try:
+        data = policy.load()
+    except policy.PolicyError as exc:
+        fail(str(exc))
+    if json_out:
+        return emit_json(data)
+    typer.echo(json.dumps(data, indent=2))
+
+
+@app.command("policy-check", cls=AICordCommand)
+def policy_check(operation: str):
+    """Check whether an operation is allowed by the current bot privacy policy."""
+    selected = OPERATIONS.get(operation)
+    if selected is None:
+        fail(f"unknown operation: {operation}")
+    try:
+        policy.check(selected)
+    except policy.PolicyError as exc:
+        fail(str(exc))
+    typer.echo(f"allowed: {operation}")
+
+
+@app.command("policy-clear", cls=AICordCommand)
+def policy_clear():
+    """Remove the current bot privacy policy."""
+    target = policy.path()
+    if target.exists():
+        target.unlink()
+    typer.echo("privacy policy cleared")
 
 
 @app.command("setup-agent", cls=AICordCommand)
