@@ -38,7 +38,7 @@ Rules:
 
 Workflow:
 1. Run `aicord ai-cmd-list` to get the command and operation catalogue (JSON).
-2. Use only the commands and operations it returns. Do not invent names or flags.
+2. Use only the commands and operations it returns. Do not invent names or flags. Write operations require `confirm=true`.
 3. Run an operation with `aicord run <bot-name> <operation> key=value ...`.
 4. Parse stdout as JSON. Success: {{"ok": true, "result": ...}}. Failure: {{"ok": false, "error": "..."}} with exit code 1.
 5. On a permission error, tell the user which Discord permission the bot lacks.
