@@ -76,6 +76,64 @@ def test_count_images_pages_and_counts():
     assert out == {"channel_id": "1", "messages_scanned": 102, "image_attachments": 100, "complete": True}
 
 
+def test_list_messages_includes_embeds():
+    payload = [{
+        "id": "42",
+        "author": {"id": "9"},
+        "timestamp": "2026-12-11T12:00:00+00:00",
+        "content": "",
+        "attachments": [],
+        "embeds": [{
+            "type": "rich",
+            "title": "Raid alert",
+            "description": "Suspicious activity detected",
+            "url": "https://example.test/alert",
+            "color": 16711680,
+            "fields": [{"name": "Risk", "value": "High", "inline": True}],
+            "footer": {"text": "AICord"},
+        }],
+    }]
+
+    with make(lambda r: httpx.Response(200, json=payload)) as c:
+        out = registry.run_operation(c, "list_messages", {"channel_id": "1", "limit": 1})
+
+    assert out[0]["embeds"] == [{
+        "type": "rich",
+        "title": "Raid alert",
+        "description": "Suspicious activity detected",
+        "url": "https://example.test/alert",
+        "color": 16711680,
+        "fields": [{"name": "Risk", "value": "High", "inline": True}],
+        "footer": {"text": "AICord"},
+    }]
+
+
+def test_list_messages_includes_components_v2():
+    payload = [{
+        "id": "43",
+        "author": {"id": "9"},
+        "timestamp": "2026-12-11T12:00:00+00:00",
+        "content": "",
+        "attachments": [],
+        "embeds": [],
+        "flags": 32768,
+        "components": [{
+            "type": 17,
+            "components": [
+                {"type": 10, "content": "Components V2 alert"},
+                {"type": 1, "components": [{"type": 2, "label": "Open details", "style": 5}]},
+            ],
+        }],
+    }]
+
+    with make(lambda r: httpx.Response(200, json=payload)) as c:
+        out = registry.run_operation(c, "list_messages", {"channel_id": "1", "limit": 1})
+
+    assert out[0]["flags"] == 32768
+    assert out[0]["components"] == payload[0]["components"]
+    assert out[0]["component_text"] == ["Components V2 alert", "Open details"]
+
+
 def test_unknown_and_invalid_args():
     c = make(lambda r: httpx.Response(200, json={}))
     with pytest.raises(KeyError):
