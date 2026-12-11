@@ -38,10 +38,12 @@ Rules:
 
 Workflow:
 1. Run `aicord ai-cmd-list` to get the command and operation catalogue (JSON).
-2. Use only the commands and operations it returns. Do not invent names or flags. Write operations require `confirm=true`.
-3. Run an operation with `aicord run <bot-name> <operation> key=value ...`.
-4. Parse stdout as JSON. Success: {{"ok": true, "result": ...}}. Failure: {{"ok": false, "error": "..."}} with exit code 1.
-5. On a permission error, tell the user which Discord permission the bot lacks.
+2. Ask the user whether the bot has a privacy policy. If they provide one, inspect it and install it with `aicord policy-set --file <path>`.
+3. Run `aicord policy-check <operation>` before every Discord operation.
+4. Use only the commands and operations it returns. Do not invent names or flags. Write operations require `confirm=true`.
+5. Run an operation with `aicord run <bot-name> <operation> key=value ...`.
+6. Parse stdout as JSON. Success: {{"ok": true, "result": ...}}. Failure: {{"ok": false, "error": "..."}} with exit code 1.
+7. On a permission error, tell the user which Discord permission the bot lacks.
 """
 
 CODEX_BLOCK = (
