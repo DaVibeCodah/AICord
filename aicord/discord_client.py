@@ -48,6 +48,15 @@ class DiscordClient:
     def delete(self, path: str, params: dict | None = None):
         return self._request("DELETE", path, params=params)
 
+    def download(self, url: str) -> bytes:
+        try:
+            resp = self._http.get(url)
+        except httpx.HTTPError as exc:
+            raise DiscordError(f"network error downloading attachment: {type(exc).__name__}") from None
+        if resp.status_code >= 400:
+            raise DiscordError(f"attachment download failed (HTTP {resp.status_code})", status=resp.status_code)
+        return resp.content
+
     def _request(self, method: str, path: str, params: dict | None = None, json: dict | None = None):
         retries = 0
         while True:
