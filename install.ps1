@@ -1,5 +1,15 @@
 $ErrorActionPreference = "Stop"
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot ".")).Path
+Push-Location $projectRoot
+python -m pip install -e ".[ocr]"
+Pop-Location
+if (-not (Get-Command tesseract -ErrorAction SilentlyContinue)) {
+    if (Get-Command winget -ErrorAction SilentlyContinue) {
+        winget install --id UB-Mannheim.TesseractOCR -e --accept-source-agreements --accept-package-agreements
+    } else {
+        throw "Tesseract is not installed and winget is unavailable"
+    }
+}
 $binRoot = Join-Path $env:LOCALAPPDATA "AICord\bin"
 $launcher = Join-Path $binRoot "aicord.cmd"
 New-Item -ItemType Directory -Force -Path $binRoot | Out-Null
