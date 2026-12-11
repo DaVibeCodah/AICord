@@ -66,6 +66,24 @@ Check the install:
 aicord doctor
 ```
 
+### Install a global launcher
+
+The launcher installs `aicord` into the current user's PATH without requiring a system-wide install.
+
+Windows PowerShell:
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\install.ps1
+```
+
+Linux:
+```bash
+chmod +x install.sh
+./install.sh
+```
+
+Restart the shell after installation, then run `aicord doctor` or `aicord list` from any directory.
+
 ## Register a bot
 
 Create a bot in the Discord Developer Portal and copy its token. Then:
