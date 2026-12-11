@@ -188,6 +188,28 @@ aicord run my-bot count_images channel_id=123456789012345678 max_pages=5
 Write operations require `confirm=true`. They also require the corresponding Discord permission and are executed
 through the registered bot only.
 
+## Bot privacy policies
+
+AICord can enforce a project-local privacy policy before an agent uses an operation. The policy must contain an
+`allow` list and may contain a `deny` list:
+
+```json
+{
+  "allow": ["list_messages", "count_messages", "audit_logs"],
+  "deny": ["send_message", "timeout_member"]
+}
+```
+
+Install and inspect a policy:
+
+```powershell
+aicord policy-set --file privacy-policy.json
+aicord policy-show
+aicord policy-check list_messages
+```
+
+If no policy is installed, read-only operations remain available and write operations are denied.
+
 Notes on what Discord exposes:
 - Member counts are approximate values reported by Discord's guild endpoint. Exact counts need
   privileged intents this version does not request.
