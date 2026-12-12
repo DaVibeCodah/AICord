@@ -117,7 +117,7 @@ read the credential store. Treat the machine as trusted.
 
 ## Self-bot warning
 
-This fork can authenticate with either a normal Discord bot token or a user token.
+This repo can authenticate with either a normal Discord bot token or a user token.
 
 > [!CAUTION]
 > Using a user token to automate a personal Discord account is self-bot behavior. Self-bots violate
