@@ -1,0 +1,95 @@
+AICORD SOURCE-AVAILABLE LICENSE (Version 1.0)
+
+Copyright (c) 2026 Judicium. All rights reserved except as granted below.
+Copyright holder: Judicium, an anonymous organization.
+Website: https://jdcm.volarishq.uk
+
+This is a custom source-available license. It is not an OSI-approved open source
+license. See docs/LICENSE_POLICY.md for a plain-language summary.
+
+1. DEFINITIONS
+
+"Software" means AICord, including its source code, documentation, and any
+copy of it, original or modified.
+"Original Version" means the Software as published by Judicium.
+"Modified Version" means any version of the Software that changes, extends, or
+incorporates the Software.
+"Derived Work" means a Modified Version or any work that incorporates Software
+code in a form that remains recognizable as AICord.
+"Attribution Notice" means the copyright line, this license, the statement
+"Made by Judicium", and the Judicium website link, as they appear in the Software.
+"Public Republication" means making the Software or a Derived Work available to
+the public, or to anyone outside your organization and its authorized parties,
+as an independent project, package, product, or service presented under your own
+name or brand, including public source repositories, public package registries,
+and public hosted services.
+"Standalone Redistribution" means distributing the Software or a Derived Work
+as a self-contained product whose primary value is AICord itself, rather than
+as a component of a larger product or service.
+
+2. GRANTS
+
+Subject to Section 3, you may:
+(a) use the Software for any purpose, personal or commercial;
+(b) use the Software within companies and organizations, including for internal
+    business operations and client work;
+(c) modify the Software and create private forks;
+(d) use Modified Versions internally;
+(e) share the Software or Modified Versions with employees, contractors, clients,
+    and business partners, for their use under this license;
+(f) integrate the Software into your own software, products, and services, as
+    a component of a larger work whose primary value is not AICord itself; and
+(g) distribute the Software as part of a larger product or service, provided the
+    Attribution Notice is preserved.
+
+Private sharing, internal distribution, partner distribution, client distribution,
+and integration into commercial products are permitted and are not Public
+Republication or Standalone Redistribution.
+
+3. CONDITIONS
+
+3.1 Keep notices. You must keep all copyright notices, this license, and the
+    Attribution Notice intact in every copy and every Derived Work you distribute.
+3.2 Mark changes. Modified Versions must state that they were modified and must
+    not remove or falsify the Attribution Notice.
+3.3 No authorship claims. You must not claim that you originally created AICord
+    or any part of it that you did not create.
+3.4 No independent republication. You must not publish the Software or a Derived
+    Work publicly as an independent project under your own identity or brand, or
+    under any identity other than Judicium's, unless the Attribution Notice is kept
+    and the work clearly identifies AICord and Judicium as its origin.
+3.5 No competing standalone redistribution. You must not perform Standalone
+    Redistribution of the Software or a Derived Work as a competing project without
+    prior written permission from the copyright holder.
+3.6 Downstream recipients. When you share the Software with third parties under
+    Section 2(e) or 2(g), those recipients receive this license and are bound by it.
+
+4. PUBLIC FORKS
+
+A public fork or public redistribution is permitted only where it keeps the
+Attribution Notice and clearly identifies itself as derived from AICord by
+Judicium. It may describe its changes. It must not present itself as the original
+project or as the work of another author. Private use, internal use, sharing with
+employees, partners, clients, and contractors, and integration into larger products
+under Section 2 are not public forks and need no further permission.
+
+5. NO WARRANTY
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+DAMAGES, OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
+
+6. TERMINATION
+
+If you breach Section 3, your rights under Section 2 terminate automatically.
+Termination does not affect copies lawfully obtained by others from you before
+the breach, provided those copies were not themselves made in breach of
+Section 3. You may cure a breach within 30 days of written notice, if the breach
+is capable of cure.
+
+7. ENTIRE AGREEMENT
+
+This license is the entire agreement between you and the copyright holder
+regarding the Software. If any part is unenforceable in a given jurisdiction, the
+remaining parts remain in effect.
