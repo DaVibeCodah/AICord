@@ -115,6 +115,30 @@ AICord protects against accidental exposure of tokens to AI prompts, source file
 command output. It does not protect against malicious code running as your OS user, which can
 read the credential store. Treat the machine as trusted.
 
+## Self-bot warning
+
+This fork can authenticate with either a normal Discord bot token or a user token.
+
+> [!CAUTION]
+> Using a user token to automate a personal Discord account is self-bot behavior. Self-bots violate
+> Discord's Terms of Service and can result in account termination, loss of access, or other platform
+> enforcement. Use this feature only if you understand and accept those risks.
+
+Do not use it to spam, evade moderation, scrape data at scale, impersonate users, or perform actions
+that violate Discord's rules or applicable law.
+
+Self-bot support includes:
+
+- Detecting bot tokens and user tokens during registration.
+- Storing the token type alongside the encrypted credential.
+- Selecting the correct authorization header at runtime.
+- Showing whether a registered account is a bot or user account in `aicord list` and `aicord info`.
+
+This project is provided as-is for experimentation and research. The maintainers do not guarantee
+that self-bot behavior is permitted, safe, stable, or compatible with future Discord changes. You
+are responsible for reviewing Discord's current Terms of Service and accepting all consequences
+before enabling or using user-token support. This is not legal advice.
+
 ## Agent setup
 
 All files are written into the project directory (default: current directory; use `--project`).
@@ -230,7 +254,8 @@ Notes on what Discord exposes:
   does not bypass them.
 - Rate limits: 429 responses are retried up to 3 times, honoring `retry_after`.
 
-Only bot tokens are accepted. User tokens are rejected.
+Bot tokens and user tokens are supported. User-token automation is self-bot behavior and carries the
+Discord Terms of Service and account-enforcement risks described above.
 
 ## JSON output
 
