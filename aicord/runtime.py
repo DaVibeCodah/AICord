@@ -20,5 +20,10 @@ def execute(name: str, operation: str, args: dict) -> object:
         raise BotNotFound(f"no bot registered as '{name}'")
     key = credentials.load_key(name)
     token = crypto.decrypt(cipher, key, aad=name.encode())
+    token_type = values.get(config.env_key(name, "TYPE"), "bot")
+    if token_type == "user":
+        raw_token = token[4:].strip() if token.startswith("Bot ") else token
+        with DiscordClient(raw_token, is_bot=False) as client:
+            return run_operation(client, operation, args)
     with DiscordClient(token) as client:
         return run_operation(client, operation, args)

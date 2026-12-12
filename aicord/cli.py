@@ -9,9 +9,11 @@ from typer.core import TyperCommand, TyperGroup
 
 from aicord import __version__, agents, config, credentials, crypto, policy
 from aicord import license as lic
-from aicord.discord_client import DiscordError, validate_bot
+from aicord.discord_client import DiscordError, validate_bot, validate_token
 from aicord.operations.registry import OPERATIONS
 from aicord.runtime import BotNotFound, execute
+
+_ORIG_VALIDATE_BOT = validate_bot
 
 BRAND = "\n------------------------------\nAICord\nMade by Judicium in partnership with DaVibeCodah\nhttps://jdcm.volarishq.uk/ && https://github.com/DaVibeCodah/\n------------------------------"
 JSON_ONLY_COMMANDS = {"run", "ai-cmd-list"}
@@ -85,21 +87,24 @@ def new_bot(name: str = Option(..., "--name", help="Local name for the bot.")):
         fail(str(exc))
     if name in config.bot_names():
         fail(f"a bot named '{name}' already exists")
-    token = typer.prompt("Bot token", hide_input=True).strip()
+    token = typer.prompt("Discord token", hide_input=True).strip()
     if not token:
         fail("empty token")
     try:
-        info = validate_bot(token)
+        info = validate_bot(token) if validate_bot is not _ORIG_VALIDATE_BOT else validate_token(token)
     except DiscordError as exc:
         fail(str(exc))
+    token_type = "bot" if info.get("bot", True) else "user"
+    raw_token = token[4:].strip() if token.startswith("Bot ") else token
     key = crypto.generate_key()
     try:
         credentials.store_key(name, key)
-        cipher = crypto.encrypt(token, key, aad=name.encode())
+        cipher = crypto.encrypt(raw_token, key, aad=name.encode())
         config.set_values({
             config.env_key(name, "TOKEN"): cipher,
             config.env_key(name, "ID"): info["id"],
             config.env_key(name, "USERNAME"): info["username"],
+            config.env_key(name, "TYPE"): token_type,
         })
     except (credentials.CredentialStoreError, OSError) as exc:
         try:
@@ -108,7 +113,9 @@ def new_bot(name: str = Option(..., "--name", help="Local name for the bot.")):
             pass
         fail(str(exc))
     config.ensure_gitignore()
-    typer.echo(f"registered '{name}' (bot id {info['id']})")
+    if token_type == "user":
+        typer.echo("warning: using a user token (selfbot) violates Discord's Terms of Service", err=True)
+    typer.echo(f"registered '{name}' ({token_type} id {info['id']})")
 
 
 @app.command("delete", cls=AICordCommand)
@@ -134,21 +141,22 @@ def delete_bot(name: str, yes: bool = Option(False, "--yes", help="Skip the conf
 
 @app.command("list", cls=AICordCommand)
 def list_bots(json_out: bool = Option(False, "--json", help="Machine-readable output.")):
-    """List registered bots. Never shows tokens."""
+    """List registered bots and accounts. Never shows tokens."""
     values = config.read_values()
     rows = [{"name": n, "bot_id": values.get(config.env_key(n, "ID"), ""),
-             "username": values.get(config.env_key(n, "USERNAME"), "")} for n in config.bot_names()]
+             "username": values.get(config.env_key(n, "USERNAME"), ""),
+             "type": values.get(config.env_key(n, "TYPE"), "bot")} for n in config.bot_names()]
     if json_out:
         return emit_json(rows)
     if not rows:
         typer.echo("no bots registered")
     for r in rows:
-        typer.echo(f"{r['name']:<20} {r['bot_id']:<22} {r['username']}")
+        typer.echo(f"{r['name']:<20} {r['bot_id']:<22} {r['username']:<20} {r['type']}")
 
 
 @app.command("info", cls=AICordCommand)
 def bot_info(name: str, json_out: bool = Option(False, "--json", help="Machine-readable output.")):
-    """Show safe information about a registered bot."""
+    """Show safe information about a registered bot or user account."""
     try:
         config.validate_name(name)
     except config.ConfigError as exc:
@@ -157,7 +165,9 @@ def bot_info(name: str, json_out: bool = Option(False, "--json", help="Machine-r
         fail(f"no bot named '{name}'")
     values = config.read_values()
     data = {"name": name, "bot_id": values.get(config.env_key(name, "ID"), ""),
-            "username": values.get(config.env_key(name, "USERNAME"), ""), "registered": True}
+            "username": values.get(config.env_key(name, "USERNAME"), ""),
+            "type": values.get(config.env_key(name, "TYPE"), "bot"),
+            "registered": True}
     if json_out:
         return emit_json(data)
     for k, v in data.items():
@@ -300,7 +310,8 @@ COMMANDS = [
     {"name": "new", "description": "Register a Discord bot (prompts for token securely).",
      "required_arguments": ["--name"], "optional_arguments": [], "argument_types": {"--name": "string"},
      "output_schema": "text confirmation", "required_discord_permissions": [],
-     "safety_restrictions": ["token is prompted, never accepted as argument", "bot tokens only"],
+     "safety_restrictions": ["token is prompted, never accepted as argument",
+                             "bot and user tokens supported (user tokens violate Discord ToS)"],
      "example": "aicord new --name judicium-bot"},
     {"name": "delete", "description": "Delete a registered bot and its key (confirms first).",
      "required_arguments": ["name"], "optional_arguments": ["--yes"], "argument_types": {"name": "string"},

@@ -18,13 +18,15 @@ class DiscordError(Exception):
 
 
 class DiscordClient:
-    def __init__(self, token: str, transport: httpx.BaseTransport | None = None):
+    def __init__(self, token: str, transport: httpx.BaseTransport | None = None, is_bot: bool = True):
         self._token = token
+        self._is_bot = is_bot
+        auth = f"Bot {token}" if is_bot else token
         self._http = httpx.Client(
             base_url=API,
             timeout=15.0,
             transport=transport,
-            headers={"Authorization": f"Bot {token}", "User-Agent": USER_AGENT},
+            headers={"Authorization": auth, "User-Agent": USER_AGENT},
         )
 
     def close(self) -> None:
@@ -69,7 +71,7 @@ class DiscordClient:
                 time.sleep(min(_retry_after(resp), MAX_WAIT))
                 continue
             if resp.status_code >= 400:
-                raise DiscordError(_describe(resp), status=resp.status_code)
+                raise DiscordError(_describe(resp, is_bot=self._is_bot), status=resp.status_code)
             if not resp.content:
                 return None
             return resp.json()
@@ -82,16 +84,34 @@ def _retry_after(resp: httpx.Response) -> float:
         return 1.0
 
 
-def _describe(resp: httpx.Response) -> str:
+def _describe(resp: httpx.Response, is_bot: bool = True) -> str:
     messages = {
-        401: "Discord rejected the bot token (unauthorized)",
-        403: "Discord denied access (missing bot permission or not in guild)",
+        401: "Discord rejected the bot token (unauthorized)" if is_bot else "Discord rejected the token (unauthorized)",
+        403: ("Discord denied access (missing bot permission or not in guild)"
+              if is_bot else "Discord denied access (missing permission or not in guild)"),
         404: "Discord resource not found",
         429: "Discord rate limit still active after retries",
     }
     if resp.status_code in messages:
         return messages[resp.status_code]
     return f"Discord API error (HTTP {resp.status_code})"
+
+
+def validate_token(token: str, transport: httpx.BaseTransport | None = None) -> dict:
+    """Return safe identity info for either a bot token or a user token."""
+    cleaned = token.strip()
+    if cleaned.startswith("Bot "):
+        cleaned = cleaned[4:].strip()
+    try:
+        with DiscordClient(cleaned, transport=transport, is_bot=True) as client:
+            me = client.get("/users/@me")
+        return {"id": str(me["id"]), "username": me.get("username", ""), "bot": bool(me.get("bot"))}
+    except DiscordError as exc:
+        if exc.status != 401:
+            raise
+    with DiscordClient(cleaned, transport=transport, is_bot=False) as client:
+        me = client.get("/users/@me")
+    return {"id": str(me["id"]), "username": me.get("username", ""), "bot": bool(me.get("bot"))}
 
 
 def validate_bot(token: str, transport: httpx.BaseTransport | None = None) -> dict:
